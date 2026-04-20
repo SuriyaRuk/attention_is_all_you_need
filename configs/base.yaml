@@ -1,0 +1,124 @@
+# Configuration for "Attention Is All You Need" (Vaswani et al., 2017)
+# Paper: https://arxiv.org/abs/1706.03762
+# Every value is cited to the paper section/table, or flagged as [UNSPECIFIED].
+
+model:
+  # §3.1 — "N = 6" identical layers for both encoder and decoder.
+  n_layers: 6
+
+  # §3.1, Table 3 — "d_model = 512" for the base model.
+  d_model: 512
+
+  # §3.3 — "the inner-layer has dimensionality d_ff = 2048"
+  d_ff: 2048
+
+  # §3.2.2 — "h = 8 parallel attention heads"
+  n_heads: 8
+
+  # §5.4 — "P_drop = 0.1" for the base model.
+  # (Big EN-DE model uses 0.3; see Table 3.)
+  dropout: 0.1
+
+  # §3.3, Eq. 3 — FFN uses ReLU: max(0, xW_1 + b_1)W_2 + b_2.
+  # This is one of the rare activations that IS specified.
+  ffn_activation: "relu"
+
+  # [UNSPECIFIED] LayerNorm epsilon is not stated in the paper.
+  # Using 1e-6 (mid-range common choice). PyTorch default is 1e-5.
+  layernorm_eps: 1.0e-6
+
+  # §3.1 — "LayerNorm(x + Sublayer(x))" is POST-NORM.
+  # Many modern implementations silently switch to pre-norm. We default to
+  # the paper faithful choice. Override to "pre" for a more modern variant.
+  norm_position: "post"
+
+  # §3.5 — sinusoidal positional encoding (Eq. 4).
+  # Paper reports learned PE gives near-identical results (Table 3 row E).
+  positional_encoding: "sinusoidal"   # {"sinusoidal", "learned"}
+
+  # [UNSPECIFIED] Max sequence length for the PE buffer. Using 5000 as a
+  # commonly used bound. The sinusoidal form extrapolates beyond it.
+  max_len: 5000
+
+  # §3.4 — "share the same weight matrix between the two embedding layers
+  # and the pre-softmax linear transformation"
+  tie_embeddings: true
+
+  # §3.4 — "in the embedding layers, we multiply those weights by √d_model"
+  scale_embeddings: true
+
+  # §5.1 — "shared source-target vocabulary of about 37000 tokens" (EN-DE).
+  # 32000 word-pieces for EN-FR. Adjust to your tokenizer's vocab size.
+  vocab_size: 37000
+
+  # [UNSPECIFIED] Whether Linear layers use bias. Using PyTorch default True.
+  linear_bias: true
+
+  # [FROM_OFFICIAL_CODE] tensor2tensor applies dropout to attention weights
+  # AFTER softmax, BEFORE the V matmul. Paper §5.4 describes "residual dropout"
+  # but does not mention attention-weight dropout explicitly. We enable it
+  # because the authors' own code does.
+  attention_dropout: 0.1
+
+optim:
+  # §5.3 — "We used the Adam optimizer with β_1 = 0.9, β_2 = 0.98, ε = 10^-9"
+  optimizer: "adam"
+  adam_betas: [0.9, 0.98]
+  adam_eps: 1.0e-9
+
+  # §5.3, Eq. 5 — learning rate varies over training as:
+  # lrate = d_model^-0.5 · min(step^-0.5, step · warmup_steps^-1.5)
+  # The base_lr is multiplicative; actual LR is computed each step.
+  lr_schedule: "inverse_sqrt_warmup"
+
+  # §5.3 — "warmup_steps = 4000"
+  warmup_steps: 4000
+
+  # [UNSPECIFIED] Weight decay is not mentioned in the paper. Using 0.0.
+  weight_decay: 0.0
+
+  # [UNSPECIFIED] Gradient clipping is not mentioned in the paper. Using None.
+  grad_clip_norm: null
+
+training:
+  # §5.1 — "approximately 25000 source tokens and 25000 target tokens" per batch.
+  # Token-based batching is not implemented here — this is a skeleton.
+  # Use sentence-count batching for the quick-start example.
+  batch_size_sentences: 32
+
+  # §5.2 — "base models were trained for a total of 100,000 steps (or 12 hours).
+  # Big models ... 300,000 steps (3.5 days)."
+  total_steps: 100000
+
+  # §5.4 — "label smoothing of value ε_ls = 0.1"
+  label_smoothing: 0.1
+
+  # [UNSPECIFIED] log/checkpoint intervals — not in paper.
+  log_every: 100
+
+  # [UNSPECIFIED] Device. "we trained on one machine with 8 NVIDIA P100 GPUs" (§5.2)
+  # — this implementation is single-device and leaves scaling to the user.
+  device: "cpu"
+
+data:
+  # Skeleton only — user must supply tokenized WMT 2014 data.
+  # §5.1 describes BPE / word-piece tokenization; the paper does not specify
+  # which implementation. Plug in sentencepiece or subword-nmt.
+  src_train_path: null
+  tgt_train_path: null
+  src_valid_path: null
+  tgt_valid_path: null
+
+  # Special token IDs. [UNSPECIFIED] — must match your tokenizer.
+  pad_id: 0
+  bos_id: 1
+  eos_id: 2
+  unk_id: 3
+
+inference:
+  # §6.1 — "beam size of 4 and length penalty α = 0.6"
+  beam_size: 4
+  length_penalty: 0.6
+
+  # §6.1 — "maximum output length during inference to input length + 50"
+  max_len_offset: 50

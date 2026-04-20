@@ -1,0 +1,5 @@
+torch>=2.0.0
+pyyaml>=6.0
+numpy>=1.24.0
+# For optional BLEU scoring in src/evaluate.py (§6.1):
+sacrebleu>=2.3.1
